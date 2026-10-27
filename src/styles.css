@@ -1201,7 +1201,6 @@ body.no-lanes .key.heat .key-marks { right: 4px; }
 .sw-name { flex: 1; min-width: 0; font-weight: 600; font-size: 13px; }
 .sw-count { flex: none; font: 500 11px var(--mono); color: var(--muted); }
 .sw-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
-.sw-note-quiet { margin-top: 6px; }
 
 /* Instant save (design HS3): an on/off switch in the header. */
 .instant-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 4px; border: 0; border-radius: 6px;
@@ -1268,7 +1267,6 @@ body.no-lanes .key.heat .key-marks { right: 4px; }
 .hist-rows .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hist-change { font-family: var(--mono); text-align: right; }
 .hist-empty { margin: 8px 0; font-size: 13px; }
-.hist-foot { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
 .hist-clear { align-self: flex-start; font-size: 12px; }
 .hist-refs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; }
 .hist-refs .link { font-size: 12px; font-weight: 500; }

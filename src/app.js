@@ -622,7 +622,7 @@ function renderLegend(lo, hi) {
     el.innerHTML = '<span class="swatch swatch-mt"></span><span>Mod-tap</span><span class="swatch swatch-tg"></span><span>Toggle</span><span class="swatch swatch-dks"></span><span>DKS</span><span class="muted legend-fit help">the key shows what it sends · change it under Key mode</span>';
   } else if (state.view === 'switches') {
     el.innerHTML = [...switchCounts()].map(([t, n]) => `<span class="sw-legend">${switchBadge(t)}${escapeHtml(switchName(t))} <span class="muted">${n}</span></span>`).join('') +
-      '<span class="muted">shared by all profiles</span><span class="muted legend-fit help">· the number is qmk.top’s switch number</span>';
+      '<span class="muted">shared by all profiles</span>';
   } else if (state.view === 'device') {
     el.innerHTML = '<span class="muted help">For the whole keyboard (every profile).</span>';
   } else if (state.view === 'appearance') {
@@ -1168,7 +1168,7 @@ function renderSwitchPanel() {
   const counts = switchCounts();
   const keysWord = n => `${n} key${n === 1 ? '' : 's'}`;
   const title = keys.length === 1 ? keys[0].label : `${keys.length} keys`;
-  const sub = `${cur === null ? 'Mixed switches' : escapeHtml(switchName(cur))}${changed.length ? ` · was ${escapeHtml(was.join(', '))}` : can ? ' · as the keyboard has it' : ''}` +
+  const sub = `${cur === null ? 'Mixed switches' : escapeHtml(switchName(cur))}${changed.length ? ` · was ${escapeHtml(was.join(', '))}` : ''}` +
     (keys.length > 1 ? `<br>${keys.map(k => escapeHtml(k.label)).join(', ')}` : '');
   // Revert sits in the title row (as on the other tabs) and only discards the switch change.
   const revert = can && changed.length
@@ -1177,8 +1177,7 @@ function renderSwitchPanel() {
       <span class="sw-radio" aria-hidden="true"></span>${switchBadge(t)}<span class="sw-name">${escapeHtml(SWITCHES[t])}</span><span class="sw-count">${counts.get(t) ? keysWord(counts.get(t)) : ''}</span></button>`).join('');
   el.innerHTML = `<div class="insp-head"><h2>${escapeHtml(title)}</h2>${revert}</div><p class="sub">${sub}</p>` + sectionsHtml(`<h3>Switch</h3>
     <div class="sw-list" role="group" aria-label="Switch type">${rows}</div>
-    <p class="sw-note help">Tells the keyboard which switch is in ${keys.length === 1 ? 'this socket' : 'these sockets'}, so it measures travel for that switch. Only change it after swapping switches.</p>
-    <p class="sw-note sw-note-quiet help">Numbers and colours match qmk.top’s Switch Settings. Keys never set count as Outemu, as in qmk.top.</p>`) +
+    <p class="sw-note help">Tells the keyboard which switch is in ${keys.length === 1 ? 'this socket' : 'these sockets'}, so it measures travel for that switch. Only change it after swapping switches.</p>`) +
     (can ? '' : `<p class="note">${state.settings.source === 'device' ? (state.busy ? 'Writing…' : 'Editing is off for this keyboard.') : 'Viewing a file. Connect the keyboard to edit.'}</p>`);
   el.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { slots.forEach(s => setSwitch(s, Number(b.dataset.sw))); refresh(); });
   el.querySelector('#btnRevertSw')?.addEventListener('click', () => { changed.forEach(s => setPending(s, 'switchType', state.settings.magnet.switchType[s])); refresh(); });
@@ -3401,7 +3400,6 @@ function renderHistory() {
     <div class="hist-list">
       ${days.length ? days.map(d => `<div class="hist-day">${escapeHtml(d.label)}</div>${d.entries.map(entryHtml).join('')}`).join('')
         : `<p class="muted hist-empty">${state.history.length ? 'Nothing here for this filter.' : 'Nothing written yet. Every change you write to the keyboard shows up here, with Undo.'}</p>`}
-      <p class="hist-foot help">Kept in this browser for this keyboard (the last 200 writes), so it survives a reload. Undo writes the Before values back and adds its own entry.</p>
       ${state.history.length ? '<button type="button" class="link hist-clear" id="btnHistoryClear">Clear history</button>' : ''}
     </div>`;
   el.querySelector('.hist-list').scrollTop = scroll;
