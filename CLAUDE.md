@@ -299,6 +299,16 @@ qmk.top Switch Settings note, and the History drawer's storage footer; `.sw-note
 `.hist-foot` dropped from styles.css. `node tests/run.mjs` passes; the trimmed views weren't re-opened
 in `?demo` before the merge.
 
+**Load flash (merged 2026-12-07; the page load was watched in `?demo` before the merge):** the first
+paint is static HTML, and `.empty` is absolutely positioned inside `.board-wrap`, which had no height
+until `app.js` set the board's aspect ratio — `overflow-x: auto` clipped it to a strip, so "Connect
+your RT75 Pro" sat over the toolbar for a frame. `#empty` is `hidden` in the markup now (`renderBoard()`
+still owns `hidden` and `is-empty`), and `.board` carries `aspect-ratio: 773 / 299` so the wrap is the
+right height on the first paint; `renderBoard()` sets the same ratio from `LAYOUT_WIDTH` /
+`LAYOUT_HEIGHT`. `tests/styles.test.mjs` fails if that literal drifts from the model. With the CSS
+ratio in place the markup `hidden` is belt and braces: it also stops the wrong prompt flashing on
+`?demo`, at the cost of a blank panel if the module never loads.
+
 **Next:** the user's choice.
 Knob remapping isn't wanted.
 
