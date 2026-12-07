@@ -75,7 +75,9 @@
   <div class="main">
     <header class="topbar">
       <div class="profiles" id="profiles" role="group" aria-label="Profile" hidden></div>
-      <span class="badge-readonly" id="badgeMode" title="Nothing here can be written to a keyboard: connect one to edit">Read-only</span>
+      <!-- Hidden until renderDevice() knows whether anything can be written: nothing has been read
+           on the first paint, so it must not claim Read-only. -->
+      <span class="badge-readonly" id="badgeMode" title="Nothing here can be written to a keyboard: connect one to edit" hidden>Read-only</span>
       <!-- Instant save (design HS3): writes changes about a second after the last edit. -->
       <button class="instant-toggle" id="btnInstant" type="button" role="switch" aria-checked="false" title="Write changes as you make them; macros and ⚠ functions still wait for Review" hidden><span class="instant-track" aria-hidden="true"></span>Instant save</button>
       <div class="actions">
