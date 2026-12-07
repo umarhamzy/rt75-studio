@@ -263,7 +263,9 @@ button, input, select { font: inherit; color: inherit; }
   padding: 22px;
   overflow-x: auto;
 }
-.board { position: relative; width: 100%; min-width: 640px; }
+/* 773 / 299 is the RT75 layout's proportions (model layout.width / height). app.js sets the same
+   ratio on connect, so the board's height is already right on the first paint. */
+.board { position: relative; width: 100%; min-width: 640px; aspect-ratio: 773 / 299; }
 .board.is-empty .key { opacity: 0.35; }
 
 .key, .knob {

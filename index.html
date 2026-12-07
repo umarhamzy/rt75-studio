@@ -131,7 +131,9 @@
 
         <div class="board-wrap" id="boardWrap">
           <div class="board" id="board" aria-label="Keyboard"></div>
-          <div class="empty" id="empty">
+          <!-- Hidden until app.js has drawn the board: before that the board has no height, so the
+               overlay would be clipped and sit over the toolbar. -->
+          <div class="empty" id="empty" hidden>
             <h2>Connect your RT75 Pro</h2>
             <p>Close qmk.top first, then use <strong>Connect keyboard</strong> (Chrome or Edge). You can also open a
                saved dump, or <button class="link" id="btnSample" type="button">load the sample</button>.</p>
