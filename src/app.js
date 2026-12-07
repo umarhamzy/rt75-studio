@@ -121,6 +121,8 @@ const MAGNETIC = KEYS.filter(k => !k.knob);
 // Keyboard settings and Appearance are pages drawn in place of the board, with no side panel.
 const PAGE_VIEWS = new Set(['device', 'appearance']);
 const NO_SELECT_VIEWS = new Set(['lighting', 'macros', ...PAGE_VIEWS]);
+// Whether the keys are selectable here: those views take the board's one Tab stop (see showRoving).
+const boardSelectable = () => !!state.settings && !NO_SELECT_VIEWS.has(state.view);
 const keyBySlot = slot => KEYS.find(k => k.slot === slot && !k.knob);
 
 const bounds = () => (state.settings?.source === 'device' ? writeBounds(state.settings.travelStep) : null);
@@ -219,7 +221,7 @@ function renderBoard() {
   board.classList.toggle('led-board', !!led);
   // Lighting, Macros and Keyboard settings don't use key selection: hide it there (it's kept for
   // the other views).
-  const selectable = !!s && !NO_SELECT_VIEWS.has(state.view);
+  const selectable = boardSelectable();
   board.classList.toggle('inert-board', !!s && PAGE_VIEWS.has(state.view));
   board.classList.toggle('mc-board', !!s && state.view === 'macros');
 
@@ -231,7 +233,6 @@ function renderBoard() {
   knob.id = 'knob';
   knob.className = `knob mode-${state.knobMode}` + (state.knob && selectable ? ' is-selected' : '');
   place(knob, { x: kx, y: 0, w: kw, h: knobKeys[0].h });
-  knob.dataset.box = [kx, 0, kw, knobKeys[0].h].join(','); // arrow-key navigation (navBoxes)
   knob.innerHTML = knobRockerHtml();
   knob.setAttribute('aria-label', `Volume knob: ${KNOB_MODE_NAMES[state.knobMode].toLowerCase()} mode`);
   knob.title = knobModeNote();
@@ -397,8 +398,8 @@ function renderBoard() {
     board.appendChild(el);
   }
   fitKeyLabels(board);
-  showRoving(board, selectable);
-  if (hadFocus) board.querySelector('.key[tabindex="0"], #knob[tabindex="0"]')?.focus({ preventScroll: true });
+  const stop = showRoving(board, selectable);
+  if (hadFocus) stop?.focus({ preventScroll: true });
   renderLegend(lo, hi);
 }
 
@@ -576,31 +577,28 @@ function place(el, k) {
 
 // ---------- Board keyboard navigation ----------
 // The board is one Tab stop rather than eighty: the key that last had the focus (or the first key)
-// is the only one in the tab order, and the arrow keys move between keys from there.
+// is the only one in the tab order, and the arrow keys move between keys from there. Returns that
+// key, so the caller can give the focus back after a re-render.
 function showRoving(board, selectable) {
-  for (const el of board.children) el.tabIndex = -1;
-  if (!selectable) return;
-  const wanted = state.roving === 'knob' ? '#knob'
-    : state.roving === null ? null : `.key[data-slot="${state.roving}"]`;
-  const el = (wanted && board.querySelector(wanted)) || board.querySelector('.key');
-  if (!el) return;
+  // A macro's keys are real controls in the Macros view, so they keep their own stops. Everything
+  // else is either the board's one stop or nothing: eighty presses of Tab otherwise.
+  for (const el of board.children) if (!el.dataset.macroId) el.tabIndex = -1;
+  if (!selectable) return null;
+  const el = (state.roving === 'knob' ? board.querySelector('#knob')
+    : state.roving === null ? null : board.querySelector(`.key[data-slot="${state.roving}"]`))
+    || board.querySelector('.key');
+  if (!el) return null;
   el.tabIndex = 0;
   state.roving = el.id === 'knob' ? 'knob' : Number(el.dataset.slot);
+  return el;
 }
 
-// Every key's box in layout pixels, so the arrows follow the keyboard as it's drawn.
+// The keys and the knob as they're drawn on screen, so the arrows follow the keyboard you see.
 function navBoxes(board) {
-  const boxes = [];
-  const knob = board.querySelector('#knob');
-  if (knob?.dataset.box) {
-    const [x, y, w, h] = knob.dataset.box.split(',').map(Number);
-    boxes.push({ el: knob, x, y, w, h });
-  }
-  for (const el of board.querySelectorAll('.key')) {
-    const k = keyBySlot(Number(el.dataset.slot));
-    if (k) boxes.push({ el, x: k.x, y: k.y, w: k.w, h: k.h });
-  }
-  return boxes;
+  return [...board.children].filter(el => el.matches('.key, #knob')).map(el => {
+    const r = el.getBoundingClientRect();
+    return { el, x: r.left, y: r.top, w: r.width, h: r.height };
+  });
 }
 
 // The nearest key in the direction asked for: distance along the way, plus a penalty for drifting
@@ -706,7 +704,7 @@ function renderLegend(lo, hi) {
 
 function renderSelectionTools() {
   const el = $('selectTools');
-  if (!state.settings || NO_SELECT_VIEWS.has(state.view)) { el.hidden = true; return; }
+  if (!boardSelectable()) { el.hidden = true; return; }
   el.hidden = false;
   $('selectCount').textContent = state.selected.size ? `${state.selected.size} selected` : 'Ctrl/Shift-click to select several';
   $('btnPresets').hidden = state.view === 'switches'; // presets hold travel settings, not switch types
@@ -4706,19 +4704,18 @@ function onShortcut(e) {
   }
 }
 // The board's own keys: focusing one makes it the Tab stop, and the arrows move between keys.
-const boardSelectable = () => !!state.settings && !NO_SELECT_VIEWS.has(state.view);
 $('board').addEventListener('focusin', e => {
-  const el = e.target.closest?.('.key, #knob');
+  const el = e.target.closest('.key, #knob');
   if (!el || !boardSelectable()) return;
   state.roving = el.id === 'knob' ? 'knob' : Number(el.dataset.slot);
-  for (const other of $('board').children) other.tabIndex = other === el ? 0 : -1;
+  for (const other of e.currentTarget.children) other.tabIndex = other === el ? 0 : -1;
 });
 $('board').addEventListener('keydown', e => {
   const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (!dir || e.ctrlKey || e.metaKey || e.altKey || !boardSelectable()) return;
-  const el = e.target.closest?.('.key, #knob');
+  const boxes = navBoxes(e.currentTarget);
+  const el = e.target.closest('.key, #knob');
   if (!el) return;
-  const boxes = navBoxes($('board'));
   const from = boxes.find(b => b.el === el);
   const next = from && nextInDirection(boxes, from, dir[0], dir[1]);
   if (!next) return;

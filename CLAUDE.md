@@ -314,10 +314,13 @@ ratio in place the markup `hidden` is belt and braces: it also stops the wrong p
 the Read-only badge starts `hidden` in the markup (`renderDevice()` stays its only owner), key labels
 are re-fitted once `document.fonts.ready` resolves so the webfont swap can't leave one cut off, and
 the board is a single Tab stop: the key that last had the focus keeps `tabindex="0"`, the arrow keys
-move by layout geometry (nearest key in that direction), and a re-render puts the focus back on the
-same key. Checked in `?demo` with the sample loaded: one tab stop, Esc → F1 → 2@ along the arrows, a
-click's re-render keeping the focus, and the badge hidden until something is read. Still to do: a Tab
-run by a person and a look at arrows on the real keyboard.
+move to the nearest key in that direction as drawn (their `getBoundingClientRect`s, so the arrows
+follow the picture rather than layout units), and a re-render puts the focus back on the same key.
+Keys the view doesn't make selectable keep no stop of their own, except a macro's keys on the Macros
+page, which stay reachable. Checked in `?demo` with the sample loaded: one tab stop (none on the
+empty board), F1 → F2 and ↓ → 2@, A → Caps / S, Space ↑ B, F12 → knob, a click's re-render keeping
+the focus, and the badge hidden until something is read. Still to do: a Tab run by a person and a
+look at arrows on the real keyboard.
 
 **Next:** the user's choice.
 Knob remapping isn't wanted.
