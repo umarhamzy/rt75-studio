@@ -286,9 +286,10 @@ qmk.top's RY5088 base class fixes the table sizes for every board on the chip, w
 so they are named once in device.js: `MATRIX_SLOTS = 128`, read 64 bytes a page (`NARROW_PAGES` 2,
 `WIDE_PAGES` 4, `MATRIX_PAGES` 8), and custom patterns of 378 bytes written in 7 packets and read in 6
 pages. Reads, `query()`'s ranges, the DKS table, presets, patterns and the demo use them. The pattern
-size moved back from the model; the model keeps only the pattern count. Golden test identical. Not
-yet checked: whether any other board's qmk.top module overrides these sizes (needs downloading a few
-modules, with the user's OK).
+size moved back from the model; the model keeps only the pattern count. Golden test identical. Checked
+2026-12-07 across 16 of the finder's 568 RY5088 modules: every `defaultMatrix` is 512 bytes (128
+slots), and the base class derives each slot count from `defaultMatrix.length`, so no other board
+overrides these sizes; the 378-byte pattern (7 × 56) is in the base class as well.
 
 **Favicon (merged 2026-10-26):** `assets/favicon.svg`, the sidebar's RT mark as a solid amber tile with
 dark letters (readable on light and dark tab bars), linked from index.html and the diagnostic pages.
@@ -308,6 +309,15 @@ right height on the first paint; `renderBoard()` sets the same ratio from `LAYOU
 `LAYOUT_HEIGHT`. `tests/styles.test.mjs` fails if that literal drifts from the model. With the CSS
 ratio in place the markup `hidden` is belt and braces: it also stops the wrong prompt flashing on
 `?demo`, at the cost of a blank panel if the module never loads.
+
+**First-paint polish and board keyboard access (branch `feature/first-paint-polish`, 2026-12-07):**
+the Read-only badge starts `hidden` in the markup (`renderDevice()` stays its only owner), key labels
+are re-fitted once `document.fonts.ready` resolves so the webfont swap can't leave one cut off, and
+the board is a single Tab stop: the key that last had the focus keeps `tabindex="0"`, the arrow keys
+move by layout geometry (nearest key in that direction), and a re-render puts the focus back on the
+same key. Checked in `?demo` with the sample loaded: one tab stop, Esc → F1 → 2@ along the arrows, a
+click's re-render keeping the focus, and the badge hidden until something is read. Still to do: a Tab
+run by a person and a look at arrows on the real keyboard.
 
 **Next:** the user's choice.
 Knob remapping isn't wanted.
