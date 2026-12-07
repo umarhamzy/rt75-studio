@@ -293,6 +293,12 @@ modules, with the user's OK).
 **Favicon (merged 2026-10-26):** `assets/favicon.svg`, the sidebar's RT mark as a solid amber tile with
 dark letters (readable on light and dark tab bars), linked from index.html and the diagnostic pages.
 
+**Trim text (merged 2026-12-07):** text only, no behaviour or packet change. Removed the Switches
+legend's qmk.top switch-number suffix, the panel subtitle's "· as the keyboard has it" and the
+qmk.top Switch Settings note, and the History drawer's storage footer; `.sw-note-quiet` and
+`.hist-foot` dropped from styles.css. `node tests/run.mjs` passes; the trimmed views weren't re-opened
+in `?demo` before the merge.
+
 **Next:** the user's choice.
 Knob remapping isn't wanted.
 
