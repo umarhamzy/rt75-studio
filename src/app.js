@@ -56,6 +56,7 @@ const state = {
   osPref: loadOsPref(),      // which Fn layer the UI shows: 'auto' (the keyboard's switch) | 'win' | 'mac'
   selected: new Set(),       // matrix slots
   knob: false,               // knob selected instead of keys
+  roving: null,              // the board's one Tab stop: a key's slot or 'knob' (see showRoving)
   pending: new Map(),        // slot -> { field: raw value } differing from settings
   pendingKb: {},             // keyboard-wide edits, e.g. { reportRateHz: 8000 }
   pendingKeys: new Map(),    // key map edits: 'layer:slot' -> 4 action bytes
@@ -201,6 +202,8 @@ function snapPairs() {
 // ---------- Board ----------
 function renderBoard() {
   const board = $('board');
+  // Re-rendering throws the keys away, so remember whether the board had the focus to give it back.
+  const hadFocus = board.contains(document.activeElement);
   board.style.aspectRatio = `${LAYOUT_WIDTH} / ${LAYOUT_HEIGHT}`;
   board.innerHTML = '';
   const s = state.settings;
@@ -228,6 +231,7 @@ function renderBoard() {
   knob.id = 'knob';
   knob.className = `knob mode-${state.knobMode}` + (state.knob && selectable ? ' is-selected' : '');
   place(knob, { x: kx, y: 0, w: kw, h: knobKeys[0].h });
+  knob.dataset.box = [kx, 0, kw, knobKeys[0].h].join(','); // arrow-key navigation (navBoxes)
   knob.innerHTML = knobRockerHtml();
   knob.setAttribute('aria-label', `Volume knob: ${KNOB_MODE_NAMES[state.knobMode].toLowerCase()} mode`);
   knob.title = knobModeNote();
@@ -393,6 +397,8 @@ function renderBoard() {
     board.appendChild(el);
   }
   fitKeyLabels(board);
+  showRoving(board, selectable);
+  if (hadFocus) board.querySelector('.key[tabindex="0"], #knob[tabindex="0"]')?.focus({ preventScroll: true });
   renderLegend(lo, hi);
 }
 
@@ -413,6 +419,9 @@ function fitKeyLabels(board = $('board')) {
 }
 let fitTimer;
 window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => fitKeyLabels(), 120); });
+// The webfonts arrive after the first render and can be wider than the fallback: fit again once
+// they're in, or a label stays cut off until the window is resized.
+document.fonts?.ready.then(() => fitKeyLabels());
 
 // ---------- Knob ----------
 // Two modes, toggled by holding the knob: volume (turn = volume, press = mute) and lighting (turn =
@@ -563,6 +572,51 @@ function place(el, k) {
   el.style.top = `${(k.y / LAYOUT_HEIGHT) * 100}%`;
   el.style.width = `${(k.w / LAYOUT_WIDTH) * 100}%`;
   el.style.height = `${(k.h / LAYOUT_HEIGHT) * 100}%`;
+}
+
+// ---------- Board keyboard navigation ----------
+// The board is one Tab stop rather than eighty: the key that last had the focus (or the first key)
+// is the only one in the tab order, and the arrow keys move between keys from there.
+function showRoving(board, selectable) {
+  for (const el of board.children) el.tabIndex = -1;
+  if (!selectable) return;
+  const wanted = state.roving === 'knob' ? '#knob'
+    : state.roving === null ? null : `.key[data-slot="${state.roving}"]`;
+  const el = (wanted && board.querySelector(wanted)) || board.querySelector('.key');
+  if (!el) return;
+  el.tabIndex = 0;
+  state.roving = el.id === 'knob' ? 'knob' : Number(el.dataset.slot);
+}
+
+// Every key's box in layout pixels, so the arrows follow the keyboard as it's drawn.
+function navBoxes(board) {
+  const boxes = [];
+  const knob = board.querySelector('#knob');
+  if (knob?.dataset.box) {
+    const [x, y, w, h] = knob.dataset.box.split(',').map(Number);
+    boxes.push({ el: knob, x, y, w, h });
+  }
+  for (const el of board.querySelectorAll('.key')) {
+    const k = keyBySlot(Number(el.dataset.slot));
+    if (k) boxes.push({ el, x: k.x, y: k.y, w: k.w, h: k.h });
+  }
+  return boxes;
+}
+
+// The nearest key in the direction asked for: distance along the way, plus a penalty for drifting
+// off the row or column, so Right from B goes to N and not to G.
+function nextInDirection(boxes, from, dx, dy) {
+  const cx = from.x + from.w / 2, cy = from.y + from.h / 2;
+  let best = null, bestScore = Infinity;
+  for (const b of boxes) {
+    if (b === from) continue;
+    const along = (b.x + b.w / 2 - cx) * dx + (b.y + b.h / 2 - cy) * dy;
+    if (along <= 1) continue; // not that way
+    const across = Math.abs((b.y + b.h / 2 - cy) * dx - (b.x + b.w / 2 - cx) * dy);
+    const score = along + across * 3;
+    if (score < bestScore) { bestScore = score; best = b; }
+  }
+  return best;
 }
 
 function clickKey(slot, additive) {
@@ -4651,6 +4705,26 @@ function onShortcut(e) {
     refresh();
   }
 }
+// The board's own keys: focusing one makes it the Tab stop, and the arrows move between keys.
+const boardSelectable = () => !!state.settings && !NO_SELECT_VIEWS.has(state.view);
+$('board').addEventListener('focusin', e => {
+  const el = e.target.closest?.('.key, #knob');
+  if (!el || !boardSelectable()) return;
+  state.roving = el.id === 'knob' ? 'knob' : Number(el.dataset.slot);
+  for (const other of $('board').children) other.tabIndex = other === el ? 0 : -1;
+});
+$('board').addEventListener('keydown', e => {
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!dir || e.ctrlKey || e.metaKey || e.altKey || !boardSelectable()) return;
+  const el = e.target.closest?.('.key, #knob');
+  if (!el) return;
+  const boxes = navBoxes($('board'));
+  const from = boxes.find(b => b.el === el);
+  const next = from && nextInDirection(boxes, from, dir[0], dir[1]);
+  if (!next) return;
+  e.preventDefault(); // the page shouldn't scroll while the focus moves
+  next.el.focus();
+});
 document.addEventListener('keydown', onShortcut);
 $('btnDiscard').onclick = () => {
   if (state.busy) return;
