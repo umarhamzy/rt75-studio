@@ -10,3 +10,4 @@ __pycache__/
 
 # Downloaded qmk.top code for reference (node tools/fetch-qmk.mjs)
 reference/
+/freebuff-sites-build/
