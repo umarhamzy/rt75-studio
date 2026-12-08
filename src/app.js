@@ -211,6 +211,8 @@ function renderBoard() {
   const s = state.settings;
   $('empty').hidden = !!s;
   board.classList.toggle('is-empty', !s);
+  // Nothing to scroll to on an empty board, and its scrollbar used to sit under the Connect prompt.
+  $('boardWrap').classList.toggle('is-empty', !s);
 
   const actuations = s ? MAGNETIC.map(k => keyData(k).actuation) : [];
   const lo = Math.min(...actuations), hi = Math.max(...actuations);
@@ -762,7 +764,12 @@ function renderDevice() {
     $('chipSource').textContent += ` · ${(ls.ms / 1000).toFixed(1)} s`;
     $('chipSource').title = `Last read: ${(ls.ms / 1000).toFixed(1)} s, ${ls.reads} reads${ls.timing === 'usb' ? '' : `, ${ls.timing} dongle timing`}`;
   } else $('chipSource').title = s.demo ? 'Simulated keyboard' : '';
-  $('btnConnect').textContent = s.source === 'device' ? 'Refresh' : 'Connect keyboard';
+  // The empty board carries the Connect call to action; here it's a small Refresh, and it only shows
+  // once something is loaded (a file can be swapped for a keyboard the same way).
+  $('btnConnect').hidden = !!s.demo;
+  $('connectLabel').textContent = s.source === 'device' ? 'Refresh' : 'Connect keyboard';
+  $('connectIcon').hidden = s.source !== 'device';
+  $('btnConnect').title = s.source === 'device' ? 'Read the keyboard again' : 'Connect a keyboard';
 }
 
 // Profile 1–4 in the header. Profiles hold their own key settings, so switching re-reads them.
@@ -4569,7 +4576,9 @@ function setBusy(fraction, label) {
     $('progressLabel').textContent = label;
   }
   $('btnConnect').disabled = fraction !== null;
+  $('btnConnectCta').disabled = fraction !== null;
   $('btnOpen').disabled = fraction !== null;
+  $('btnOpenCta').disabled = fraction !== null;
 }
 
 async function connect() {
@@ -4605,7 +4614,9 @@ async function openFile(file) {
 
 // ---------- Wiring ----------
 $('btnConnect').onclick = connect;
+$('btnConnectCta').onclick = connect;
 $('btnOpen').onclick = () => $('fileInput').click();
+$('btnOpenCta').onclick = () => $('fileInput').click();
 $('fileInput').onchange = e => { if (e.target.files[0]) openFile(e.target.files[0]); e.target.value = ''; };
 $('btnSample').onclick = async () => {
   try { load(settingsFromDump(await (await fetch('fixtures/sample-dump.json')).json())); }
@@ -4787,7 +4798,6 @@ async function startDemo() {
   const settings = await readSettings(dev, () => {}, { keymaps: false });
   settings.demo = true;
   load(settings, dev);
-  $('btnConnect').hidden = true;
   window.rt75Demo = dev; // for poking the simulated keyboard from the console, e.g. knob reports
 }
 

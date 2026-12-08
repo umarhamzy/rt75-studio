@@ -202,6 +202,9 @@ button, input, select { font: inherit; color: inherit; }
 .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 700; }
 .btn-primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn-ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.btn-ic { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .btn:disabled { opacity: 0.55; cursor: default; }
 .btn-review { min-width: 152px; }
 .btn-review.has-changes { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 700; padding-right: 7px; }
@@ -360,6 +363,7 @@ button, input, select { font: inherit; color: inherit; }
 .knob.mode-unknown .knob-rocker { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) { .kz { transition: none; } }
 
+.board-wrap.is-empty { overflow: hidden; }
 .empty {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -372,6 +376,10 @@ button, input, select { font: inherit; color: inherit; }
 .empty h2 { margin: 0 0 6px; font-size: 18px; }
 .empty p { margin: 0; max-width: 460px; color: var(--overlay-text-2); }
 .empty .link { color: var(--overlay-link); }
+/* The Connect call to action sits on the empty board; the header keeps a small Refresh. */
+.empty .btn-connect { margin-top: 16px; min-height: 42px; padding: 0 22px; font-size: 14px; }
+.empty .empty-sub, .empty .empty-alt { text-wrap: balance; }
+.empty .empty-alt { margin-top: 14px; font-size: 12px; }
 
 .progress {
   position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
