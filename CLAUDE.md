@@ -330,6 +330,21 @@ with F1 running a library macro, loaded as a file, gave the Macros page exactly 
 — and none on the other 80 keys; the Edit macro dialog's controls all take Tab presses (20 of its
 22; the two native selects hidden behind the styled dropdowns are `-1`, as everywhere).
 
+**Connect on the empty board and a quiet Refresh (merged 2026-12-08, branch `feature/connect-cta`):**
+the header's Connect button was one of five equal actions and its label flips to Refresh once a
+keyboard is loaded, so it could never be the loud, always-connect control. The empty board already
+pointed at it from the far corner, so the primary **Connect keyboard** button now sits on that overlay
+with the open-a-dump and load-the-sample links under it, and the header keeps a small ghost
+**↻ Refresh** that appears only once something is loaded (for a file it reads "Connect keyboard";
+`renderDevice()` is its only owner and `?demo` never shows it). The empty board also drops its
+horizontal scrollbar (`.board-wrap.is-empty { overflow: hidden }`), which used to sit under the prompt
+and leave the overlay 15 px short of the panel. Text only besides that: the device card's battery
+label reads **Batt**, and the empty board's caption no longer tells people to close qmk.top. Checked
+in the preview pane on the plain empty state (not `?demo`): the overlay fills the panel, the CTA is
+centred at 168×42, the caption is one 105 px line, nothing clipped, no scrollbars, the header button
+hidden; loading the sample hides the overlay and shows the 36 px ghost button. Not yet checked: the
+Refresh state (`source === 'device'`) and the Batt label, which both need the real keyboard.
+
 **Next:** the user's choice.
 Knob remapping isn't wanted.
 
