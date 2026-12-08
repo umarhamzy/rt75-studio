@@ -310,7 +310,7 @@ right height on the first paint; `renderBoard()` sets the same ratio from `LAYOU
 ratio in place the markup `hidden` is belt and braces: it also stops the wrong prompt flashing on
 `?demo`, at the cost of a blank panel if the module never loads.
 
-**First-paint polish and board keyboard access (branch `feature/first-paint-polish`, 2026-12-07):**
+**First-paint polish and board keyboard access (merged 2026-12-08, branch `feature/first-paint-polish`):**
 the Read-only badge starts `hidden` in the markup (`renderDevice()` stays its only owner), key labels
 are re-fitted once `document.fonts.ready` resolves so the webfont swap can't leave one cut off, and
 the board is a single Tab stop: the key that last had the focus keeps `tabindex="0"`, the arrow keys
@@ -319,8 +319,16 @@ follow the picture rather than layout units), and a re-render puts the focus bac
 Keys the view doesn't make selectable keep no stop of their own, except a macro's keys on the Macros
 page, which stay reachable. Checked in `?demo` with the sample loaded: one tab stop (none on the
 empty board), F1 → F2 and ↓ → 2@, A → Caps / S, Space ↑ B, F12 → knob, a click's re-render keeping
-the focus, and the badge hidden until something is read. Still to do: a Tab run by a person and a
-look at arrows on the real keyboard.
+the focus, and the badge hidden until something is read.
+
+Verified by the user on the real keyboard (2026-12-08): one Tab press after a click on the board
+lands on one key and the next Tab leaves the board (Tab from elsewhere on the page reaches Profile 1
+first, as it always did), Shift+Tab returns to the same key, the arrows follow the picture with no
+page scroll, and Lighting and Switches pass straight over the board with no key stops. The
+macro-key stops were checked at runtime instead (the `?demo` sample has no macros): a sample dump
+with F1 running a library macro, loaded as a file, gave the Macros page exactly one stop — that key
+— and none on the other 80 keys; the Edit macro dialog's controls all take Tab presses (20 of its
+22; the two native selects hidden behind the styled dropdowns are `-1`, as everywhere).
 
 **Next:** the user's choice.
 Knob remapping isn't wanted.
